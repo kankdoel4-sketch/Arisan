@@ -18,5 +18,7 @@ data class Member(
     val groupId: Long,
     val name: String,
     val whatsapp: String,
-    val isPaid: Boolean = false
+    val isPaid: Boolean = false,
+    val isWinner: Boolean = false, // BARU: penanda sedang menang
+    val winCount: Int = 0 // BARU: berapa kali menang
 )
