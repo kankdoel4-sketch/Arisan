@@ -10,7 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.arisanku.RewardManager
 import com.example.arisanku.data.AppDatabase
+import com.example.arisanku.data.AppPreferences
 import com.example.arisanku.data.Group
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -24,20 +26,38 @@ fun HomeScreen(
 ) {
     val ctx = LocalContext.current
     val db = remember { AppDatabase.getDatabase(ctx) }
+    val prefs = remember { AppPreferences(ctx) }
     val scope = rememberCoroutineScope()
+    
     var groups by remember { mutableStateOf(listOf<Group>()) }
+    var isAdmin by remember { mutableStateOf(false) }
+    var loadingAd by remember { mutableStateOf(false) }
 
+    // Load data & cek status admin
     LaunchedEffect(Unit) {
+        RewardManager.loadAd(ctx as android.app.Activity)
         scope.launch(Dispatchers.IO) {
-            db.groupDao().getAllGroups().collectLatest { list ->
-                groups = list
-            }
+            prefs.isAdmin.collectLatest { status -> isAdmin = status }
+        }
+        scope.launch(Dispatchers.IO) {
+            db.groupDao().getAllGroups().collectLatest { list -> groups = list }
         }
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("🏠 ArisanKu") })
+            TopAppBar(
+                title = { Text("🏠 ArisanKu") },
+                actions = {
+                    if (isAdmin) {
+                        TextButton(onClick = {
+                            scope.launch(Dispatchers.IO) { prefs.setAdmin(false) }
+                        }) {
+                            Text("Logout Admin")
+                        }
+                    }
+                }
+            )
         }
     ) { paddingValues ->
         Column(
@@ -47,43 +67,34 @@ fun HomeScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Button(
-                onClick = onGoToCreate,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("➕ Buat Grup Baru")
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (groups.isEmpty()) {
-                Text("Belum ada grup")
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            // 👑 TOMBOL JADI ADMIN (HANYA MUNCUL KALAU BELUM JADI ADMIN)
+            if (!isAdmin) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
                 ) {
-                    items(groups) { group ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenGroup(group.id) }
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                Text(
-                                    text = group.name,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = "Rp ${group.amount} / ${if (group.isMonthly) "Bulan" else "Minggu"}"
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "👑 Aktifkan Fitur Admin",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Tonton iklan singkat untuk membuka semua fitur",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                        Button(
+                            onClick = {
+                                loadingAd = true
+                                RewardManager.showAd(
+                                    activity = ctx as android.app.Activity,
+                                    onReward = {
+                                        scope.launch(Dispatchers.IO) {
+                                            prefs.setAdmin(true)
+                                        }
+                                    },
+                                    
