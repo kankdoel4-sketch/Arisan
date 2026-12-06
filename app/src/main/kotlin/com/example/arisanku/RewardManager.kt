@@ -9,7 +9,6 @@ import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
 object RewardManager {
-    // Ganti dengan ID AdMob kamu sendiri nanti ya
     private const val AD_UNIT_ID = "ca-app-pub-7323040896053175/6009115273"
     private var rewardedAd: RewardedAd? = null
     private var onUserEarnedReward: (() -> Unit)? = null
@@ -39,9 +38,9 @@ object RewardManager {
         onAdDismissed = onDismiss
 
         if (rewardedAd == null) {
-            Log.d("REWARD", "Iklan belum siap, coba lagi nanti")
+            Log.d("REWARD", "Iklan belum siap")
             loadAd(activity)
-            onDismiss()
+            onAdDismissed?.invoke()
             return
         }
 
@@ -51,11 +50,11 @@ object RewardManager {
             }
             override fun onAdDismissedFullScreenContent() {
                 loadAd(activity)
-                onAdDismissed()
+                onAdDismissed?.invoke()
             }
             override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                 loadAd(activity)
-                onDismissed()
+                onAdDismissed?.invoke()
             }
         }
 
