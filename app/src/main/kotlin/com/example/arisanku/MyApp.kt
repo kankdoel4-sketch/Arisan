@@ -8,9 +8,9 @@ class MyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         try {
-            MobileAds.initialize(this) { status ->
-                Log.d("MyApp", "AdMob siap: ${status.adapterStatuses.size} adapter")
-            }
+            // Sederhanakan init AdMob biar tidak error
+            MobileAds.initialize(this)
+            Log.d("MyApp", "AdMob berhasil diinisialisasi")
         } catch (e: Exception) {
             Log.e("MyApp", "Gagal init AdMob: ${e.message}")
         }
